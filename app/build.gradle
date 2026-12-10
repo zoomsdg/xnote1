@@ -31,6 +31,12 @@ signingConfigs {
 
 
     buildTypes {
+        debug {
+            // 调试包换包名，与手机上的 release 版并存、数据互相隔离；
+            // 否则同包名不同签名，调试包根本装不上去
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

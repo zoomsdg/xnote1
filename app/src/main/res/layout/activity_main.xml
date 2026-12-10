@@ -200,6 +200,25 @@
             android:alpha="0.3" />
 
         <Button
+            android:id="@+id/btnReviewSelected"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="回顾"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:background="@android:color/transparent"
+            android:minHeight="48dp"
+            android:gravity="center"
+            style="?android:attr/borderlessButtonStyle" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="32dp"
+            android:background="@color/white"
+            android:alpha="0.3" />
+
+        <Button
             android:id="@+id/btnExportSelected"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

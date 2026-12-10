@@ -91,7 +91,8 @@ Thumbs.db
 *~
 
 # Project specific ignores
-gradle/
+gradle/*
+!gradle/wrapper/
 app/src/main/assets/private/
 app/src/main/res/raw/private_*
 

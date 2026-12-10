@@ -216,6 +216,7 @@ class NoteAdapter(
                 }
 
                 ivPin.visibility = if (noteSummary.isPinned) View.VISIBLE else View.GONE
+                ivReview.visibility = if (noteSummary.inReview) View.VISIBLE else View.GONE
 
                 tvDate.text = dateFormat.format(Date(noteSummary.lastModified))
                 tvBlockCount.text = categoryNameById[noteSummary.categoryId] ?: ""

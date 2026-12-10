@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="4dp">
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="开启锁屏回顾"
+            android:textSize="16sp"
+            android:textColor="@color/primary_text" />
+
+        <TextView
+            android:id="@+id/tvCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="13sp"
+            android:textColor="@color/secondary_text" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="推送间隔"
+            android:textColor="@color/primary_text"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton android:id="@+id/rbInterval1" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="每天" />
+            <RadioButton android:id="@+id/rbInterval2" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="2 天" />
+            <RadioButton android:id="@+id/rbInterval3" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="3 天" />
+            <RadioButton android:id="@+id/rbInterval7" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="7 天" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="推送时间"
+                android:textColor="@color/primary_text"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnTime"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="锁屏上显示"
+            android:textColor="@color/primary_text"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgPrivacy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton android:id="@+id/rbPrivacyHidden" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="只提示有一条回忆（不显示内容）" />
+            <RadioButton android:id="@+id/rbPrivacyTitle" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="标题和日期" />
+            <RadioButton android:id="@+id/rbPrivacyFull" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="标题、日期和正文摘要" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="2dp"
+            android:text="锁屏上看不到时：\n· 在系统通知设置里允许本应用「锁屏通知」（小米 / OPPO / vivo 等对新装应用常默认关闭）；\n· 很多系统锁屏只显示没看过的新通知：亮屏时弹出过、已经看到的那条，锁屏后不会再出现；\n· 部分国产系统还需允许自启动 / 后台运行，否则到点不推送。"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPreview"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="10 秒后推送" />
+
+            <Button
+                android:id="@+id/btnNotifSettings"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="通知设置" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

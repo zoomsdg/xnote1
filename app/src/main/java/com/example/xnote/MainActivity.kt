@@ -24,12 +24,18 @@ import com.example.xnote.adapter.NoteAdapter
 import com.example.xnote.data.NoteSummary
 import com.example.xnote.databinding.ActivityMainBinding
 import com.example.xnote.repository.NoteRepository
+import com.example.xnote.review.ReviewSettingsDialog
 import com.example.xnote.viewmodel.MainViewModel
 import com.example.xnote.viewmodel.MainViewModelFactory
 import kotlinx.coroutines.launch
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        /** 打开后要选中的标签页（例如从锁屏回顾通知进来时，定位到该纪事所在标签页） */
+        const val EXTRA_NOTEBOOK_ID = "notebook_id"
+    }
     
     private lateinit var binding: ActivityMainBinding
     private lateinit var noteAdapter: NoteAdapter
@@ -43,6 +49,31 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         uri?.let { handleImportFile(it) }
     }
+
+    /** 锁屏回顾的增删、计数用；和 ViewModel 那个实例共享同一个数据库单例 */
+    private val repository by lazy { NoteRepository(this) }
+
+    /** 通知权限请求完成后的回调（Android 13+ 才需要运行时请求） */
+    private var onNotificationPermissionResult: ((Boolean) -> Unit)? = null
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onNotificationPermissionResult?.invoke(granted)
+        onNotificationPermissionResult = null
+    }
+
+    private fun ensureNotificationPermission(onResult: (Boolean) -> Unit) {
+        if (android.os.Build.VERSION.SDK_INT < 33 ||
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            onResult(true)
+            return
+        }
+        onNotificationPermissionResult = onResult
+        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +83,11 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerView()
         setupUI()
         observeViewModel()
+
+        // 只在首次创建时生效；旋转屏幕等重建时保留用户当时所在的标签页
+        if (savedInstanceState == null) {
+            intent.getStringExtra(EXTRA_NOTEBOOK_ID)?.let { viewModel.selectNotebook(it) }
+        }
     }
     
     override fun onResume() {
@@ -167,6 +203,17 @@ class MainActivity : AppCompatActivity() {
             }
             lifecycleScope.launch {
                 batchTogglePin(selectedNotes)
+            }
+        }
+
+        binding.btnReviewSelected.setOnClickListener {
+            val selectedNotes = noteAdapter.getSelectedNotes()
+            if (selectedNotes.isEmpty()) {
+                Toast.makeText(this, "请先选择记事", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            lifecycleScope.launch {
+                batchToggleReview(selectedNotes)
             }
         }
 
@@ -593,6 +640,7 @@ class MainActivity : AppCompatActivity() {
         menu?.findItem(R.id.action_cancel_delete)?.isVisible = isBatchMode
         menu?.findItem(R.id.action_export)?.isVisible = !isBatchMode && !isSearchMode
         menu?.findItem(R.id.action_import)?.isVisible = !isBatchMode && !isSearchMode
+        menu?.findItem(R.id.action_review_settings)?.isVisible = !isBatchMode && !isSearchMode
         menu?.findItem(R.id.action_export_selected)?.isVisible = isBatchMode
         menu?.findItem(R.id.action_delete_selected)?.isVisible = isBatchMode && selectedCount > 0
         
@@ -607,6 +655,10 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.action_import -> {
                 showImportOptions()
+                true
+            }
+            R.id.action_review_settings -> {
+                ReviewSettingsDialog(this, repository, ::ensureNotificationPermission).show()
                 true
             }
             R.id.action_export_selected -> {
@@ -679,6 +731,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+        exitBatchMode()
+    }
+
+    /** 与置顶同样的切换逻辑：选中的全都已在回顾列表里 → 移出；否则全部加入 */
+    private suspend fun batchToggleReview(selectedNotes: Set<String>) {
+        val alreadyIn = repository.countInReview(selectedNotes)
+        val shouldAdd = alreadyIn < selectedNotes.size
+        repository.setInReview(selectedNotes, shouldAdd)
+
+        val message = when {
+            !shouldAdd -> "已将 ${selectedNotes.size} 条移出锁屏回顾"
+            com.example.xnote.review.ReviewSettings.isEnabled(this) ->
+                "已将 ${selectedNotes.size} 条加入锁屏回顾"
+            else -> "已加入回顾列表（锁屏回顾尚未开启：右上角 ⋮ →「锁屏回顾」）"
+        }
+        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
         exitBatchMode()
     }
 

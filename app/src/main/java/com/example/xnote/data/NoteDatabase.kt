@@ -14,8 +14,8 @@ import net.sqlcipher.database.SupportFactory
  * Room 数据库
  */
 @Database(
-    entities = [Note::class, NoteBlock::class, Category::class, Notebook::class],
-    version = 5,
+    entities = [Note::class, NoteBlock::class, Category::class, Notebook::class, NoteReview::class],
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -24,6 +24,7 @@ abstract class NoteDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun categoryDao(): CategoryDao
     abstract fun notebookDao(): NotebookDao
+    abstract fun reviewDao(): ReviewDao
     
     companion object {
         @Volatile
@@ -90,6 +91,20 @@ abstract class NoteDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 锁屏回顾列表；纯本地，不进导出 ZIP
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS note_review (
+                        noteId TEXT NOT NULL PRIMARY KEY,
+                        addedAt INTEGER NOT NULL,
+                        lastShownAt INTEGER NOT NULL,
+                        showCount INTEGER NOT NULL
+                    )
+                """)
+            }
+        }
+
         fun getDatabase(context: Context): NoteDatabase {
             return INSTANCE ?: synchronized(this) {
                 val appCtx = context.applicationContext
@@ -103,7 +118,7 @@ abstract class NoteDatabase : RoomDatabase() {
                     // clearPassphrase=false: 让 SupportFactory 保留 passphrase 字节，
                     // 以防 Room 在生命周期内需要重建 SupportHelper 时取不到密钥
                     .openHelperFactory(SupportFactory(passphrase, null, false))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                 INSTANCE = instance
                 instance

@@ -57,6 +57,8 @@ class NoteEditActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNoteEditBinding
     private lateinit var noteId: String
     private var currentNote: FullNote? = null
+    /** 纪事内容已填进编辑框；之前退出时既不保存也不删除，见 handleNoteBeforeExit */
+    private var isNoteLoaded = false
     private var initialTitle: String = ""
     private var initialBlocks: List<NoteBlock> = emptyList()
     private var initialCategoryId: String = "daily"
@@ -127,6 +129,7 @@ class NoteEditActivity : AppCompatActivity() {
         setContentView(binding.root)
         
         noteId = intent.getStringExtra(EXTRA_NOTE_ID) ?: return
+        SecurityLog.d("NoteEditDiag", "onCreate inst=${hashCode()} note=$noteId restored=${savedInstanceState != null}")
         
         initComponents()
         setupUI()
@@ -247,6 +250,12 @@ class NoteEditActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 currentNote = viewModel.loadNote(noteId)
+                if (currentNote == null) {
+                    // 例如从锁屏回顾通知点进来，但这条纪事已被删除
+                    Toast.makeText(this@NoteEditActivity, "这条纪事已不存在", Toast.LENGTH_SHORT).show()
+                    finish()
+                    return@launch
+                }
                 currentNote?.let { note ->
                     // 记录初始状态
                     initialTitle = note.note.title
@@ -256,6 +265,8 @@ class NoteEditActivity : AppCompatActivity() {
                     
                     binding.editTitle.setText(note.note.title)
                     binding.richEditText.loadFromBlocks(note.blocks)
+                    isNoteLoaded = true
+                    SecurityLog.d("NoteEditDiag", "loaded inst=${hashCode()} titleLen=${note.note.title.length} blocks=${note.blocks.size}")
                 //./    binding.toolbar.title = if (note.note.title.isEmpty()) "编辑记事" else note.note.title
                     updateModifiedTime(note.note.updatedAt)
                     // updateCategoryDisplay() 已在 updateModifiedTime 中调用
@@ -953,11 +964,21 @@ class NoteEditActivity : AppCompatActivity() {
     }
     
     private fun handleNoteBeforeExit() {
+        // 内容还没从数据库加载进编辑框时，编辑框是空的——此时若按「内容为空」处理
+        // 就会把一条有内容的纪事删掉。从锁屏通知点开时尤其容易命中：
+        // 解锁过程中系统会让本页短暂 onPause，而冷启动解封密钥 + 打开 SQLCipher 要几百毫秒。
+        val empty = if (isNoteLoaded) isContentEmpty() else null
+        SecurityLog.d(
+            "NoteEditDiag",
+            "beforeExit inst=${hashCode()} loaded=$isNoteLoaded empty=$empty " +
+                "uiTitleLen=${binding.editTitle.text.length} uiBlocks=${binding.richEditText.toBlocks().size}"
+        )
+        if (!isNoteLoaded) return
         if (isContentEmpty()) {
             // 内容为空，删除记事
             lifecycleScope.launch {
                 try {
-                    viewModel.deleteNote(noteId)
+                    viewModel.deleteIfStoredEmpty(noteId)
                 } catch (e: Exception) {
                     // 静默处理删除失败
                 }

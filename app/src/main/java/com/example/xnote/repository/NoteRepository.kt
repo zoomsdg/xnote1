@@ -2,6 +2,7 @@ package com.example.xnote.repository
 
 import android.content.Context
 import com.example.xnote.data.*
+import com.example.xnote.review.ReviewNotifier
 import com.example.xnote.security.MediaCryptor
 import com.example.xnote.utils.AttachmentUtils
 import com.example.xnote.utils.ExportImportUtils
@@ -23,6 +24,7 @@ class NoteRepository(val context: Context) {
     private val noteDao = database.noteDao()
     private val categoryDao = database.categoryDao()
     private val notebookDao = database.notebookDao()
+    private val reviewDao = database.reviewDao()
 
     init {
         // 确保默认分类与默认标签页存在
@@ -229,7 +231,31 @@ class NoteRepository(val context: Context) {
     
     suspend fun updateNote(note: Note) = noteDao.updateNote(note)
     
-    suspend fun deleteNote(noteId: String) = noteDao.deleteFullNote(noteId)
+    suspend fun deleteNote(noteId: String) {
+        // 带调用栈记一笔：纪事被删是不可逆的，出了问题要能从 logcat 查到是谁删的
+        SecurityLog.w("NoteDelete", "deleting note $noteId", Throwable("delete call site"))
+        noteDao.deleteFullNote(noteId)
+        // 锁屏上正挂着这条的回顾通知就撤掉，免得点进去是条空纪事
+        ReviewNotifier.cancelIfShowing(context, noteId)
+    }
+
+    // ---------- 锁屏回顾 ----------
+
+    /** 选中的纪事里有几条已在回顾列表 */
+    suspend fun countInReview(noteIds: Collection<String>): Int = reviewDao.countIn(noteIds.toList())
+
+    suspend fun setInReview(noteIds: Collection<String>, inReview: Boolean) {
+        for (noteId in noteIds) {
+            if (inReview) {
+                reviewDao.add(NoteReview(noteId = noteId))
+            } else {
+                reviewDao.remove(noteId)
+                ReviewNotifier.cancelIfShowing(context, noteId)
+            }
+        }
+    }
+
+    suspend fun reviewCount(): Int = reviewDao.count()
     
     suspend fun createNewNote(
         title: String = "无标题",
@@ -300,6 +326,7 @@ class NoteRepository(val context: Context) {
     suspend fun deleteAllNotes() {
         noteDao.deleteAllNotes()
         noteDao.deleteAllBlocks()
+        noteDao.deleteAllReviews()
     }
     
     /** 导入结果统计：新增 / 更新（按更新时间取新覆盖）/ 跳过（重复且不更新）。 */
