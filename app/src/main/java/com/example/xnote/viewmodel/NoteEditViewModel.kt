@@ -96,6 +96,27 @@ class NoteEditViewModel(
         return repository.getCategoryById(categoryId)
     }
     
+    /**
+     * 退出编辑页时的「空纪事自动删除」专用：以数据库里存的内容为准，而不是编辑框。
+     *
+     * 编辑框可能因为各种时序原因暂时是空的（内容还没加载、Activity 被重建……），
+     * 只看编辑框就会把有内容的纪事删掉。这里只删真正从没写过东西的纪事
+     * （典型是点了新建又直接返回）。数据库里有标题、文字或任何媒体/附件，一律不删。
+     */
+    suspend fun deleteIfStoredEmpty(noteId: String) {
+        val stored = repository.getFullNote(noteId) ?: return
+        val hasContent = stored.note.title.isNotBlank() || stored.blocks.any { block ->
+            block.type != com.example.xnote.data.BlockType.TEXT || !block.text.isNullOrBlank()
+        }
+        if (hasContent) {
+            com.example.xnote.utils.SecurityLog.w(
+                "NoteEdit", "editor looked empty but stored note has content; NOT deleting $noteId"
+            )
+            return
+        }
+        deleteNote(noteId)
+    }
+
     suspend fun deleteNote(noteId: String): Boolean {
         return try {
             repository.deleteNote(noteId)

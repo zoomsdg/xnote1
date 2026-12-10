@@ -229,7 +229,11 @@ class NoteRepository(val context: Context) {
     
     suspend fun updateNote(note: Note) = noteDao.updateNote(note)
     
-    suspend fun deleteNote(noteId: String) = noteDao.deleteFullNote(noteId)
+    suspend fun deleteNote(noteId: String) {
+        // 带调用栈记一笔：纪事被删是不可逆的，出了问题要能从 logcat 查到是谁删的
+        SecurityLog.w("NoteDelete", "deleting note $noteId", Throwable("delete call site"))
+        noteDao.deleteFullNote(noteId)
+    }
     
     suspend fun createNewNote(
         title: String = "无标题",
