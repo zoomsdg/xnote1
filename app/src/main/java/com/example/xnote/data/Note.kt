@@ -55,5 +55,7 @@ data class NoteSummary(
     val categoryId: String = "daily",
     val isPinned: Boolean = false,
     /** 该纪事挂载的附件数量，用于列表页 📎N 角标 */
-    val attachmentCount: Int = 0
+    val attachmentCount: Int = 0,
+    /** 是否在锁屏回顾列表中，用于列表页书签标记 */
+    val inReview: Boolean = false
 )

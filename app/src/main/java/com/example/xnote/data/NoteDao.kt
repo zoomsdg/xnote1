@@ -27,7 +27,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         GROUP BY n.id
@@ -44,7 +45,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.title LIKE '%' || :searchQuery || '%'
@@ -63,7 +65,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE (n.title LIKE '%' || :searchQuery || '%'
@@ -87,7 +90,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE (n.title LIKE '%' || :searchQuery || '%'
@@ -111,7 +115,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.updatedAt BETWEEN :startTime AND :endTime
@@ -129,7 +134,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.categoryId = :categoryId
@@ -149,7 +155,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.notebookId = :notebookId
@@ -167,7 +174,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.notebookId = :notebookId AND n.categoryId = :categoryId
@@ -188,7 +196,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.notebookId = :notebookId
@@ -211,7 +220,8 @@ interface NoteDao {
         COUNT(b.id) as blockCount,
         COALESCE(SUM(CASE WHEN b.type = 'FILE' THEN 1 ELSE 0 END), 0) as attachmentCount,
         n.categoryId as categoryId,
-        n.isPinned as isPinned
+        n.isPinned as isPinned,
+        EXISTS(SELECT 1 FROM note_review r WHERE r.noteId = n.id) as inReview
         FROM notes n
         LEFT JOIN note_blocks b ON n.id = b.noteId
         WHERE n.notebookId = :notebookId
@@ -286,10 +296,18 @@ interface NoteDao {
             deleteNote(note)
             deleteBlocksByNoteId(noteId)
         }
+        // 纪事没了，回顾列表里的那一行也一并清掉
+        deleteReviewByNoteId(noteId)
     }
     
     @Query("UPDATE notes SET isPinned = :isPinned WHERE id = :noteId")
     suspend fun updateNotePinStatus(noteId: String, isPinned: Boolean)
+
+    @Query("DELETE FROM note_review WHERE noteId = :noteId")
+    suspend fun deleteReviewByNoteId(noteId: String)
+
+    @Query("DELETE FROM note_review")
+    suspend fun deleteAllReviews()
 
     @Query("DELETE FROM notes")
     suspend fun deleteAllNotes()

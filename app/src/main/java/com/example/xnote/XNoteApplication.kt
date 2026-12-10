@@ -2,6 +2,7 @@ package com.example.xnote
 
 import android.app.Application
 import com.example.xnote.config.AppSecurityConfig
+import com.example.xnote.review.ReviewScheduler
 import com.example.xnote.security.LegacyDataMigrator
 import com.example.xnote.security.MasterKeyManager
 import com.example.xnote.security.MediaRootKeyProvider
@@ -51,6 +52,8 @@ class XNoteApplication : Application() {
             runCatching { AttachmentUtils.cleanupOpenCache(this) }
             // 存量 XNC1 容器升级成 XNC2
             runCatching { MediaCryptor.upgradeLegacyContainers(this) }
+            // 锁屏回顾：闹钟可能被系统清掉过（被强停、部分 ROM 的清理），每次启动补排一次
+            runCatching { ReviewScheduler.reschedule(this) }
         }, "xnote-startup-chores")
         thread.priority = Thread.MIN_PRIORITY
         thread.isDaemon = true

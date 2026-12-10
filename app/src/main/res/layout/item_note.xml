@@ -80,6 +80,16 @@
                 tools:text="📎2" />
 
             <ImageView
+                android:id="@+id/ivReview"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="8dp"
+                android:src="@drawable/ic_stat_review"
+                android:tint="@color/accent_color"
+                android:contentDescription="在锁屏回顾中"
+                android:visibility="gone" />
+
+            <ImageView
                 android:id="@+id/ivPin"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
